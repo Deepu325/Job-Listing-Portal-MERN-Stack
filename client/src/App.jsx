@@ -11,8 +11,11 @@ import CreateEmployerProfile from "./components/ui/components_lite/CreateEmploye
 import EditEmployerProfile from "./components/ui/components_lite/EditEmployerProfile";
 import Description from "./components/ui/components_lite/Description";
 import CreateJob from "./components/ui/components_lite/CreateJob";
-import EditJob from "./components/ui/components_lite/EditJob";
+import EmployerDashboard from "./components/ui/components_lite/EmployerDashboard";
+import CompanyProfile from "./components/ui/components_lite/CompanyProfile";
+
 import Browse from "./components/ui/components_lite/Browse";
+import EditJob from "./components/ui/components_lite/EditJob";
 import Jobs from "./components/ui/components_lite/Jobs";
 import { Toaster } from "sonner";
 
@@ -36,16 +39,16 @@ const appRouter = createBrowserRouter([ //configuration based routing(Array of r
         element: <Register />,
       },
       {
-        path: "/browse",
-        element: <Browse />
-      },
-      {
         path: "/jobs",
-        element: <Jobs />
+        element: <Browse />
       },
       {
         path: "/description/:id",
         element: <Description />
+      },
+      {
+        path: "/company/:id",
+        element: <CompanyProfile />
       },
       {
         path: "/profile",
@@ -74,6 +77,10 @@ const appRouter = createBrowserRouter([ //configuration based routing(Array of r
       {
         path: "/edit-job/:id",
         element: <EmployerRoute><EditJob /></EmployerRoute>
+      },
+      {
+        path: "/admin/dashboard",
+        element: <EmployerRoute><EmployerDashboard /></EmployerRoute>
       }
     ]
   }

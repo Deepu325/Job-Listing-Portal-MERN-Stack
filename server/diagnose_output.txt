@@ -1,0 +1,21 @@
+--- DIAGNOSTICS START ---
+Connected to DB.
+Found 4 Employers.
+
+EMPLOYER: test (ID: 696ddb834af6f94bb3981d48)
+  -> Posted 0 Jobs.
+
+EMPLOYER: aj (ID: 696e9ba38d541674f4cf3912)
+  -> Posted 0 Jobs.
+
+EMPLOYER: Atharva (ID: 697379e763b5b89917cf3bc7)
+  -> Posted 2 Jobs.
+  -> Has 2 Applications.
+     App ID: 697b484c7abaf121929545c5 | Job: 697b48167abaf1219295459e | Applicant: 69609cb11b0a6f25842cff0e
+     App ID: 697b77bb8c6060811dceb03a | Job: 697b76048c6060811dceb007 | Applicant: 69609cb11b0a6f25842cff0e
+
+EMPLOYER: Atharva (ID: 6973aae21c32096835b505a6)
+  -> Posted 0 Jobs.
+
+TOTAL SYSTEM APPLICATIONS: 2
+--- DIAGNOSTICS END ---

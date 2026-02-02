@@ -1,5 +1,6 @@
 import EmployerProfile from "../models/EmployerProfile.js";
 import Job from "../models/Job.js";
+import mongoose from "mongoose";
 
 // @desc    Get current employer profile
 // @route   GET /api/v1/profile/employer
@@ -34,6 +35,11 @@ export const createOrUpdateEmployerProfile = async (req, res) => {
         logo
     } = req.body;
 
+    let logoPath = logo;
+    if (req.file) {
+        logoPath = req.file.path.replace(/\\/g, "/"); // Normalize path for Windows
+    }
+
     // Build profile object
     const profileFields = {
         userId: req.user.userId,
@@ -44,7 +50,7 @@ export const createOrUpdateEmployerProfile = async (req, res) => {
         location,
         website,
         industry,
-        logo
+        logo: logoPath
     };
 
     try {
@@ -64,7 +70,7 @@ export const createOrUpdateEmployerProfile = async (req, res) => {
                 {
                     $set: {
                         "company.name": companyName,
-                        "company.logo": logo
+                        "company.logo": logoPath
                     }
                 }
             );
@@ -80,5 +86,34 @@ export const createOrUpdateEmployerProfile = async (req, res) => {
     } catch (error) {
         console.error(`Create Employer Profile Error: ${error.message}`);
         res.status(500).json({ message: "Server Error" });
+    }
+};
+
+// @desc    Get public employer profile by ID
+// @route   GET /api/v1/profile/employer/public/:id
+// @access  Public
+export const getPublicEmployerProfile = async (req, res) => {
+    try {
+        const userId = req.params.id;
+
+        const profile = await EmployerProfile.findOne({ userId }).populate("userId", "name email");
+        // Cast to ObjectId to match schema
+        const jobs = await Job.find({ postedBy: new mongoose.Types.ObjectId(userId) }).sort({ createdAt: -1 });
+
+        if (!profile && jobs.length === 0) {
+            return res.status(404).json({ message: "Employer not found" });
+        }
+
+        res.status(200).json({
+            profile: profile || {
+                companyName: "Private Employer",
+                companyDescription: "This employer has not set up a detailed profile yet.",
+                location: "Not Specified"
+            },
+            jobs
+        });
+    } catch (error) {
+        console.error(`Get Public Employer Profile Error: ${error.message}`);
+        res.status(500).json({ message: "Server Error", error: error.message });
     }
 };

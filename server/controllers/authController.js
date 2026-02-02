@@ -57,11 +57,11 @@ export const register = async (req, res) => {
 
 export const login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password, role } = req.body;
 
     // 1. Validation
-    if (!email || !password) {
-      return res.status(400).json({ message: "Email and password are required" });
+    if (!email || !password || !role) {
+      return res.status(400).json({ message: "Email, password, and role are required" });
     }
 
     // 2. Check if user exists
@@ -74,6 +74,14 @@ export const login = async (req, res) => {
     const isMatched = await bcrypt.compare(password, user.password);
     if (!isMatched) {
       return res.status(401).json({ message: "Invalid email or password" });
+    }
+
+    // 4. Check role
+    if (role !== user.role) {
+      return res.status(400).json({
+        message: "Account doesn't exist with current role.",
+        success: false
+      });
     }
 
     // 4. Generate JWT

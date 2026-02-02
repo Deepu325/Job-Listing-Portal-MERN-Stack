@@ -11,11 +11,15 @@ import {
   ArrowLeft,
   CheckCircle2,
   Loader2,
-  Pen
+  Pen,
+  IndianRupee,
+  Euro,
+  PoundSterling
 } from 'lucide-react';
 import api from '../../../utils/api';
 import { toast } from 'sonner';
 import { AuthContext } from '../../../context/AuthContext';
+import { formatSalary } from '../../../utils/format';
 
 const Description = () => {
   const { id } = useParams();
@@ -100,6 +104,7 @@ const Description = () => {
 
   const isEmployer = user?.role === 'Employer';
   const isOwner = user?.id === (job.postedBy?._id || job.postedBy);
+
 
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-4 sm:px-6">
@@ -218,12 +223,18 @@ const Description = () => {
                   </div>
                   <div className="flex items-center gap-3 p-3 bg-white rounded-xl shadow-sm">
                     <div className="p-2 bg-green-100 rounded-lg text-green-700">
-                      <DollarSign className="h-5 w-5" />
+                      {(() => {
+                        const currency = job.salary?.currency;
+                        if (currency === 'INR') return <IndianRupee className="h-5 w-5" />;
+                        if (currency === 'EUR') return <Euro className="h-5 w-5" />;
+                        if (currency === 'GBP') return <PoundSterling className="h-5 w-5" />;
+                        return <DollarSign className="h-5 w-5" />;
+                      })()}
                     </div>
                     <div>
                       <p className="text-xs text-gray-400 font-medium">Salary Range</p>
                       <p className="text-sm font-bold text-gray-900">
-                        {job.salary?.min} - {job.salary?.max} {job.salary?.currency}
+                        {formatSalary(job.salary)}
                       </p>
                     </div>
                   </div>
@@ -248,7 +259,7 @@ const Description = () => {
                 </div>
                 <h4 className="font-bold text-gray-900">{job.company?.name || 'ScaleUp Inc.'}</h4>
                 <p className="text-sm text-gray-500 mb-4 italic">About the company</p>
-                <Link to="/browse">
+                <Link to={`/company/${job?.postedBy?._id}`}>
                   <Button variant="outline" className="w-full rounded-xl border-gray-200 hover:bg-gray-50 text-gray-600">
                     View More From Company
                   </Button>

@@ -1,5 +1,6 @@
 import Application from "../models/Application.js";
 import Job from "../models/Job.js";
+import JobSeekerProfile from "../models/JobSeekerProfile.js";
 
 // @desc    Apply for a job
 // @route   POST /api/v1/jobs/:id/apply
@@ -83,9 +84,16 @@ export const getEmployerApplications = async (req, res) => {
             return res.status(403).json({ message: "Access denied. Employers only." });
         }
 
+
         // Find all jobs posted by this employer
-        const jobs = await Job.find({ postedBy: userId }).select("_id");
+        // We explicitly cast to ensuring matching
+        const jobs = await Job.find({ postedBy: userId });
         const jobIds = jobs.map(job => job._id);
+
+
+        if (jobIds.length === 0) {
+            return res.status(200).json([]);
+        }
 
         // Find applications for these jobs
         const applications = await Application.find({ job: { $in: jobIds } })
@@ -93,7 +101,21 @@ export const getEmployerApplications = async (req, res) => {
             .populate("job", "title")
             .sort({ createdAt: -1 });
 
-        res.status(200).json(applications);
+
+        // Fetch profiles for these applicants to get resume/photo
+        const applicantIds = applications.map(app => app.applicant._id);
+        const profiles = await JobSeekerProfile.find({ userId: { $in: applicantIds } });
+
+        // Map profiles to applications
+        const enhancedApplications = applications.map(app => {
+            const profile = profiles.find(p => p.userId.toString() === app.applicant._id.toString());
+            return {
+                ...app.toObject(),
+                applicantProfile: profile || null
+            };
+        });
+
+        res.status(200).json(enhancedApplications);
     } catch (error) {
         console.error("Error fetching employer applications:", error);
         res.status(500).json({ message: "Server Error", error: error.message });
@@ -119,7 +141,9 @@ export const updateApplicationStatus = async (req, res) => {
         }
 
         // Check if the current user is the employer who posted the job
-        if (application.job.postedBy.toString() !== req.user.userId.toString()) {
+        const jobPosterId = application.job.postedBy._id || application.job.postedBy;
+
+        if (jobPosterId.toString() !== req.user.userId.toString()) {
             return res.status(401).json({ message: "Not authorized to update this application" });
         }
 

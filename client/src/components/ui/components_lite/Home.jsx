@@ -1,16 +1,19 @@
-import React from 'react'
-import { useSelector } from 'react-redux'
+import React, { useContext } from 'react'
+import { AuthContext } from '../../../context/AuthContext'
+import { useNavigate, Navigate } from 'react-router-dom'
 import Header from './Header';
 import Categories from './Categories';
 import LatestJobs from './LatestJobs';
-import FloatingBackground from './FloatingBackground';
 
 const Home = () => {
-  const { user } = useSelector(store => store.auth);
+  const { user } = useContext(AuthContext);
+
+  if (user && user.role === 'Employer') {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
 
   return (
     <div className="relative">
-      <FloatingBackground />
       <Header />
       <Categories />
       <LatestJobs />

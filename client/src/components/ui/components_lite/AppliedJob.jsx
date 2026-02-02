@@ -46,7 +46,10 @@ const AppliedJob = () => {
           {appliedJobs.length === 0 ? (
             <TableRow>
               <TableCell colSpan={4} className="text-center py-10 text-gray-500 italic">
-                You haven't applied for any jobs yet.
+                <div className="flex flex-col items-center gap-3">
+                  <span>You haven't applied for any jobs yet.</span>
+                  <a href="/jobs" className="text-sm font-bold text-green-600 hover:underline">Browse Jobs</a>
+                </div>
               </TableCell>
             </TableRow>
           ) : (
@@ -55,15 +58,23 @@ const AppliedJob = () => {
                 <TableCell className="font-medium">
                   {new Date(app.createdAt).toLocaleDateString()}
                 </TableCell>
-                <TableCell className="font-semibold text-gray-900">{app.job?.title || 'Job Deleted'}</TableCell>
+                <TableCell className="font-semibold text-gray-900">
+                  {app.job ? (
+                    <a href={`/description/${app.job._id}`} className="hover:text-green-600 hover:underline">
+                      {app.job.title}
+                    </a>
+                  ) : (
+                    <span className="text-gray-400 italic">Job Deleted</span>
+                  )}
+                </TableCell>
                 <TableCell className="text-gray-600">{app.job?.company?.name || 'Company Name'}</TableCell>
                 <TableCell className="text-right">
                   <Badge className={`
-                    ${app.status === 'rejected' ? 'bg-red-500 hover:bg-red-600' :
-                      app.status === 'accepted' ? 'bg-green-600 hover:bg-green-700' :
-                        app.status === 'shortlisted' ? 'bg-blue-600 hover:bg-blue-700' :
-                          'bg-gray-500 hover:bg-gray-600'}
-                    px-3 py-1 rounded-full text-xs font-bold shadow-sm
+                    ${app.status === 'rejected' ? 'bg-red-50 text-red-700 border-red-100' :
+                      app.status === 'accepted' ? 'bg-green-50 text-green-700 border-green-100' :
+                        app.status === 'shortlisted' ? 'bg-blue-50 text-blue-700 border-blue-100' :
+                          'bg-gray-100 text-gray-600 border-gray-200'}
+                    px-3 py-1 rounded-full text-xs font-bold shadow-none border
                   `}>
                     {app.status.toUpperCase()}
                   </Badge>

@@ -20,8 +20,10 @@ const EditEmployerProfile = () => {
         location: '',
         website: '',
         industry: '',
-        companyDescription: ''
+        companyDescription: '',
+        logo: ''
     });
+    const [file, setFile] = useState(null); // Add file state
 
     // Fetch existing profile
     useEffect(() => {
@@ -36,7 +38,8 @@ const EditEmployerProfile = () => {
                     location: profile.location || '',
                     website: profile.website || '',
                     industry: profile.industry || '',
-                    companyDescription: profile.companyDescription || ''
+                    companyDescription: profile.companyDescription || '',
+                    logo: profile.logo || ''
                 });
             } catch (error) {
                 console.error('Failed to fetch profile', error);
@@ -54,6 +57,10 @@ const EditEmployerProfile = () => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
+    const handleFileChange = (e) => {
+        setFile(e.target.files[0]);
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
 
@@ -64,7 +71,19 @@ const EditEmployerProfile = () => {
 
         try {
             setLoading(true);
-            await api.post('/api/v1/profile/employer', formData);
+
+            const data = new FormData();
+            Object.keys(formData).forEach(key => {
+                data.append(key, formData[key]);
+            });
+            if (file) {
+                data.append('file', file);
+            }
+
+            await api.post('/api/v1/profile/employer', data, {
+                headers: { 'Content-Type': 'multipart/form-data' }
+            });
+
             toast.success('Profile updated successfully!');
             navigate('/profile');
         } catch (error) {
@@ -103,6 +122,35 @@ const EditEmployerProfile = () => {
                     <p className="text-gray-600 mb-8 text-center">Update your company information</p>
 
                     <form onSubmit={handleSubmit} className="space-y-6">
+
+                        {/* Company Logo Upload */}
+                        <div>
+                            <Label className="flex items-center gap-2 mb-2">
+                                <Building2 className="h-4 w-4" />
+                                Company Logo
+                            </Label>
+                            <div className="flex items-center gap-4">
+                                {(formData.logo || file) && (
+                                    <div className="w-16 h-16 rounded-full border border-gray-200 overflow-hidden shrink-0">
+                                        <img
+                                            src={file ? URL.createObjectURL(file) : (formData.logo.startsWith('http') ? formData.logo : `http://localhost:4000/${formData.logo}`)}
+                                            alt="Preview"
+                                            className="w-full h-full object-cover"
+                                        />
+                                    </div>
+                                )}
+                                <div className="flex-1">
+                                    <Input
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={handleFileChange}
+                                        className="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100"
+                                    />
+                                    <p className="text-xs text-gray-400 mt-1">Upload a customized company logo (PNG, JPG).</p>
+                                </div>
+                            </div>
+                        </div>
+
                         {/* Company Name */}
                         <div>
                             <Label htmlFor="companyName" className="flex items-center gap-2 mb-2">
