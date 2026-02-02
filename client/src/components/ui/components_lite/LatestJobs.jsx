@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Card, CardContent } from "../card";
 import { JobContext } from "../../../context/JobContext";
 import api from "../../../utils/api";
+import { formatSalary } from "../../../utils/format";
 
 const LatestJobs = () => {
     const { loading: contextLoading } = useContext(JobContext);
@@ -86,9 +87,7 @@ const LatestJobs = () => {
                                             {job.jobType}
                                         </span>
                                         <span className="text-green-700 font-medium whitespace-nowrap overflow-hidden text-ellipsis">
-                                            {typeof job.salary === 'object'
-                                                ? `${job.salary.min}-${job.salary.max}`
-                                                : (job.salary || 'Competitive')}
+                                            {formatSalary(job.salary)}
                                         </span>
                                     </div>
                                 </CardContent>

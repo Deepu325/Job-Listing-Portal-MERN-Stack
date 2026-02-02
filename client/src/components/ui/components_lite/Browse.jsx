@@ -1,15 +1,39 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { Button } from '../button';
-import { Search, MapPin, Briefcase, Building2, Loader2, ArrowRight, Plus } from 'lucide-react';
+import { Search, MapPin, Briefcase, Building2, Loader2, ArrowRight, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { JobContext } from '../../../context/JobContext';
 import { AuthContext } from '../../../context/AuthContext';
+import { formatSalary } from '../../../utils/format';
 
 const Browse = () => {
     const { user } = useContext(AuthContext);
     const { jobs, loading, fetchJobs } = useContext(JobContext);
     const [searchTerm, setSearchTerm] = useState('');
     const [locationFilter, setLocationFilter] = useState('');
+    const [suggestions, setSuggestions] = useState([]);
+    const [showSuggestions, setShowSuggestions] = useState(false);
+    const [titleSuggestions, setTitleSuggestions] = useState([]);
+    const [showTitleSuggestions, setShowTitleSuggestions] = useState(false);
+
+    const POPULAR_TITLES = [
+        "Frontend Developer", "Backend Developer", "Full Stack Developer", "Software Engineer",
+        "Product Manager", "UI/UX Designer", "Data Scientist", "DevOps Engineer",
+        "Project Manager", "Marketing Manager", "Sales Representative", "HR Manager",
+        "Business Analyst", "Content Writer", "Graphic Designer", "Mobile App Developer"
+    ];
+
+    const POPULAR_LOCATIONS = [
+        "Remote", "New York, USA", "San Francisco, CA", "London, UK", "Berlin, Germany",
+        "Mumbai, India", "Bangalore, India", "Delhi NCR, India", "Hyderabad, India",
+        "Pune, India", "Chennai, India", "Toronto, Canada", "Sydney, Australia",
+        "Singapore", "Dubai, UAE"
+    ];
+
+    useEffect(() => {
+        // Ensure jobs are loaded on mount
+        fetchJobs();
+    }, []);
 
     const handleSearch = () => {
         const params = {};
@@ -19,119 +43,205 @@ const Browse = () => {
     };
 
     return (
-        <div className="bg-gray-50 min-h-screen py-12 px-4 sm:px-6">
-            <div className="max-w-6xl mx-auto">
-                <div className="mb-12 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div className="text-center md:text-left">
-                        <h1 className="text-4xl font-bold text-gray-900 mb-4 tracking-tight">Browse Opportunities</h1>
-                        <p className="text-gray-500 text-lg">Explore thousands of career paths tailored to your expertise.</p>
+        <div className="min-h-screen pt-24 px-4 sm:px-6 pb-20 font-outfit">
+            <div className="max-w-7xl mx-auto space-y-10">
+
+                {/* Header & Search Section */}
+                <div className="space-y-8">
+                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                        <div className="space-y-2">
+                            <div className="flex items-center gap-2 text-[#16A34A] font-medium animate-fadeIn">
+                                <Sparkles className="w-4 h-4" />
+                                <span className="text-sm tracking-wide uppercase">Discover your potential</span>
+                            </div>
+                            <h1 className="text-4xl md:text-5xl font-extrabold text-gray-900 tracking-tight animate-slideUp">
+                                Find Your Next <span className="text-[#16A34A]">Opportunity</span>
+                            </h1>
+                        </div>
+                        {user?.role === 'Employer' && (
+                            <Link to="/create-job">
+                                <Button className="bg-[#16A34A] hover:bg-green-700 text-white rounded-full px-6 py-2.5 font-semibold shadow-lg hover:shadow-green-500/20 transition-all">
+                                    Post a Job
+                                </Button>
+                            </Link>
+                        )}
                     </div>
-                    {user?.role === 'Employer' && (
-                        <Link to="/create-job" className="shrink-0">
-                            <Button className="w-full md:w-auto bg-green-700 hover:bg-green-800 text-white font-bold px-8 py-4 rounded-2xl shadow-lg flex items-center gap-2 transition-transform hover:scale-105">
-                                <Plus className="h-5 w-5" /> Post a Job
-                            </Button>
-                        </Link>
+
+                    {/* Floating Search Bar */}
+                    <div className="bg-white p-2 rounded-full shadow-xl shadow-gray-200/50 border border-gray-100 flex flex-col md:flex-row gap-2 max-w-4xl animate-fadeIn animation-delay-200 focus-within:ring-2 ring-green-100 transition-all">
+                        <div className="flex-1 flex items-center px-4 relative group">
+                            <Search className="h-5 w-5 text-gray-400 group-focus-within:text-[#16A34A] transition-colors" />
+                            <input
+                                type="text"
+                                placeholder="Job title, keywords, or company..."
+                                value={searchTerm}
+                                onChange={(e) => {
+                                    const value = e.target.value;
+                                    setSearchTerm(value);
+                                    if (value.length > 0) {
+                                        const filtered = POPULAR_TITLES.filter(title =>
+                                            title.toLowerCase().includes(value.toLowerCase())
+                                        );
+                                        setTitleSuggestions(filtered);
+                                        setShowTitleSuggestions(true);
+                                    } else {
+                                        setShowTitleSuggestions(false);
+                                    }
+                                }}
+                                onFocus={() => searchTerm.length > 0 && setShowTitleSuggestions(true)}
+                                onBlur={() => setTimeout(() => setShowTitleSuggestions(false), 200)}
+                                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                                className="w-full h-12 px-3 outline-none text-gray-700 placeholder:text-gray-400 font-medium bg-transparent"
+                            />
+                            {/* Autocomplete Dropdown */}
+                            {showTitleSuggestions && titleSuggestions.length > 0 && (
+                                <div className="absolute top-14 left-0 w-full bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden z-50 animate-fadeIn">
+                                    <ul className="py-2">
+                                        {titleSuggestions.map((title) => (
+                                            <li
+                                                key={title}
+                                                onClick={() => {
+                                                    setSearchTerm(title);
+                                                    setShowTitleSuggestions(false);
+                                                }}
+                                                className="px-4 py-2 hover:bg-green-50 text-gray-700 hover:text-green-700 cursor-pointer text-sm font-medium transition-colors flex items-center gap-2"
+                                            >
+                                                <Search className="h-3.5 w-3.5 opacity-50" />
+                                                {title}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
+                        </div>
+                        <div className="hidden md:block w-px h-8 bg-gray-200 self-center"></div>
+                        <div className="flex-1 flex items-center px-4 relative group">
+                            <MapPin className="h-5 w-5 text-gray-400 group-focus-within:text-[#16A34A] transition-colors" />
+                            <input
+                                type="text"
+                                placeholder="Location or Remote"
+                                value={locationFilter}
+                                onChange={(e) => {
+                                    const value = e.target.value;
+                                    setLocationFilter(value);
+                                    if (value.length > 0) {
+                                        const filtered = POPULAR_LOCATIONS.filter(loc =>
+                                            loc.toLowerCase().includes(value.toLowerCase())
+                                        );
+                                        setSuggestions(filtered);
+                                        setShowSuggestions(true);
+                                    } else {
+                                        setShowSuggestions(false);
+                                    }
+                                }}
+                                onFocus={() => locationFilter.length > 0 && setShowSuggestions(true)}
+                                onBlur={() => setTimeout(() => setShowSuggestions(false), 200)} // Delay to allow click
+                                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                                className="w-full h-12 px-3 outline-none text-gray-700 placeholder:text-gray-400 font-medium bg-transparent"
+                            />
+                            {/* Autocomplete Dropdown */}
+                            {showSuggestions && suggestions.length > 0 && (
+                                <div className="absolute top-14 left-0 w-full bg-white rounded-xl shadow-xl border border-gray-100 overflow-hidden z-50 animate-fadeIn">
+                                    <ul className="py-2">
+                                        {suggestions.map((loc) => (
+                                            <li
+                                                key={loc}
+                                                onClick={() => {
+                                                    setLocationFilter(loc);
+                                                    setShowSuggestions(false);
+                                                }}
+                                                className="px-4 py-2 hover:bg-green-50 text-gray-700 hover:text-green-700 cursor-pointer text-sm font-medium transition-colors flex items-center gap-2"
+                                            >
+                                                <MapPin className="h-3.5 w-3.5 opacity-50" />
+                                                {loc}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </div>
+                            )}
+                        </div>
+                        <Button
+                            onClick={handleSearch}
+                            className="bg-[#16A34A] hover:bg-green-700 text-white rounded-full px-8 h-12 font-bold shadow-md transition-transform hover:scale-[1.02]"
+                        >
+                            Search
+                        </Button>
+                    </div>
+                </div>
+
+                {/* Filters / Count */}
+                <div className="flex items-center justify-between text-sm text-gray-500 font-medium px-2">
+                    <p>Showing <span className="text-gray-900 font-bold">{jobs.length}</span> jobs</p>
+                    {(searchTerm || locationFilter) && (
+                        <button onClick={() => { setSearchTerm(''); setLocationFilter(''); fetchJobs(); }} className="text-[#16A34A] hover:underline">
+                            Clear filters
+                        </button>
                     )}
                 </div>
 
-                {/* Search and Filters Bar */}
-                <div className="flex flex-col lg:flex-row gap-4 mb-10 bg-white p-4 rounded-3xl shadow-xl border border-gray-100">
-                    <div className="flex-1 relative group">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-5 w-5 group-focus-within:text-green-600 transition-colors" />
-                        <input
-                            type="text"
-                            placeholder="Role or company..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-                            className="w-full pl-12 pr-4 py-4 bg-gray-50 border-0 rounded-2xl focus:ring-2 focus:ring-green-600 outline-none font-medium transition-all"
-                        />
-                    </div>
-                    <div className="relative group w-full lg:w-72">
-                        <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 h-5 w-5 group-focus-within:text-green-600 transition-colors" />
-                        <input
-                            type="text"
-                            placeholder="Location..."
-                            value={locationFilter}
-                            onChange={(e) => setLocationFilter(e.target.value)}
-                            onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-                            className="w-full pl-12 pr-4 py-4 bg-gray-50 border-0 rounded-2xl focus:ring-2 focus:ring-green-600 outline-none font-medium transition-all"
-                        />
-                    </div>
-                    <Button
-                        onClick={handleSearch}
-                        className="lg:px-10 py-4 bg-green-700 hover:bg-green-800 text-white font-bold rounded-2xl shadow-lg shadow-green-200 transition-all hover:scale-[1.02]"
-                    >
-                        Find Jobs
-                    </Button>
-                </div>
-
-                {/* Results count */}
-                <div className="flex items-center justify-between mb-6 px-2">
-                    <p className="text-gray-500 font-medium">
-                        Found <span className="text-gray-900 font-bold">{jobs.length}</span> matching positions
-                    </p>
-                    <Button variant="ghost" onClick={() => { setSearchTerm(''); setLocationFilter(''); fetchJobs(); }} className="text-green-700 font-bold hover:bg-green-50 rounded-xl">
-                        Reset Filters
-                    </Button>
-                </div>
-
-                {/* Job Listings List */}
+                {/* Job Grid */}
                 {loading ? (
-                    <div className="flex flex-col items-center justify-center py-24">
-                        <Loader2 className="h-12 w-12 animate-spin text-green-700 mb-4" />
-                        <p className="text-gray-500 font-bold">Searching the database...</p>
+                    <div className="flex justify-center py-20">
+                        <Loader2 className="h-10 w-10 animate-spin text-[#16A34A]" />
                     </div>
                 ) : jobs.length === 0 ? (
-                    <div className="text-center py-24 bg-white rounded-3xl border border-gray-100 shadow-sm">
-                        <div className="w-20 h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-6">
-                            <Briefcase className="h-10 w-10 text-gray-200" />
+                    <div className="text-center py-20 bg-white rounded-3xl border border-gray-100/50 shadow-sm">
+                        <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <Search className="h-6 w-6 text-gray-400" />
                         </div>
-                        <h3 className="text-2xl font-bold text-gray-900 mb-2">No matching jobs</h3>
-                        <p className="text-gray-400 max-w-sm mx-auto">Try broadening your search criteria or check back later for new openings.</p>
+                        <h3 className="text-lg font-bold text-gray-900">No jobs found</h3>
+                        <p className="text-gray-500">Try adjusting your search filters.</p>
                     </div>
                 ) : (
-                    <div className="grid gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {jobs.map((job) => (
                             <div
                                 key={job._id}
-                                className="group bg-white border border-transparent hover:border-green-100 rounded-3xl p-8 shadow-sm hover:shadow-2xl transition-all duration-300"
+                                className="group bg-white rounded-3xl p-5 border border-transparent hover:border-green-100 shadow-sm hover:shadow-xl hover:shadow-green-500/10 transition-all duration-300 hover:-translate-y-1 flex flex-col justify-between h-full"
                             >
-                                <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-                                    <div className="flex-1 space-y-4">
-                                        <div className="flex items-center gap-4">
-                                            <div className="w-16 h-16 bg-green-50 rounded-2xl flex items-center justify-center border border-green-50 group-hover:bg-green-700 group-hover:text-white transition-colors">
-                                                <Building2 className="h-8 w-8" />
-                                            </div>
-                                            <div>
-                                                <h2 className="text-2xl font-bold text-gray-900 group-hover:text-green-800 transition-colors leading-tight">{job.title}</h2>
-                                                <p className="text-green-700 font-bold flex items-center gap-1.5 mt-1">
-                                                    {job.company?.name || job.company || 'Innovate Hub'}
-                                                </p>
-                                            </div>
+                                <div className="space-y-4">
+                                    {/* Header */}
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="w-12 h-12 bg-green-50 rounded-xl flex items-center justify-center text-[#16A34A] font-bold text-xl shrink-0">
+                                            {/* Fallback logo logic if no image */}
+                                            {(job.company?.name || "C").charAt(0)}
                                         </div>
-
-                                        <div className="flex flex-wrap gap-6 text-gray-500 font-medium">
-                                            <span className="flex items-center gap-2 bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-100">
-                                                <MapPin className="h-4 w-4 text-green-600" />
-                                                {job.location}
-                                            </span>
-                                            <span className="flex items-center gap-2 bg-gray-50 px-3 py-1.5 rounded-xl border border-gray-100">
-                                                <Briefcase className="h-4 w-4 text-blue-600" />
+                                        <div className="space-y-1">
+                                            <span className="inline-block px-2.5 py-1 rounded-full bg-gray-50 text-xs font-semibold text-gray-500 border border-gray-100">
                                                 {job.jobType}
                                             </span>
-                                            <span className="flex items-center gap-2 bg-green-50 text-green-800 px-3 py-1.5 rounded-xl border border-green-100 font-bold">
-                                                {typeof job.salary === 'object'
-                                                    ? `${job.salary.min}-${job.salary.max} ${job.salary.currency}`
-                                                    : (job.salary || 'Competitive Pay')}
-                                            </span>
                                         </div>
-                                        <p className="text-gray-500 leading-relaxed line-clamp-2 max-w-3xl">{job.description}</p>
                                     </div>
-                                    <Link to={`/description/${job._id}`} className="shrink-0 w-full md:w-auto">
-                                        <Button className="w-full md:w-auto px-8 py-4 bg-green-700 hover:bg-green-800 text-white font-bold rounded-2xl transition-transform group-hover:translate-x-1 flex items-center gap-2">
-                                            View Details <ArrowRight className="h-4 w-4" />
+
+                                    <div>
+                                        <h2 className="text-xl font-bold text-gray-900 leading-tight group-hover:text-[#16A34A] transition-colors line-clamp-1">
+                                            {job.title}
+                                        </h2>
+                                        <p className="text-sm text-gray-500 font-medium mt-1">
+                                            {job.company?.name || job.company} • {job.location}
+                                        </p>
+                                    </div>
+
+                                    {/* Description */}
+                                    <p className="text-sm text-gray-500 line-clamp-2 leading-relaxed h-10">
+                                        {job.description}
+                                    </p>
+
+                                    {/* Tags */}
+                                    <div className="flex flex-wrap gap-2 text-xs font-medium text-gray-600">
+                                        <span className="px-2 py-1 rounded-md bg-gray-50 border border-gray-100">{job.experienceLevel || "Mid Level"}</span>
+                                        <span className="px-2 py-1 rounded-md bg-gray-50 border border-gray-100 text-[#16A34A] bg-green-50/50 border-green-100">
+                                            {formatSalary(job.salary)}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {/* Footer Action */}
+                                <div className="mt-6 pt-4 border-t border-gray-50 flex items-center justify-between">
+                                    <span className="text-xs text-gray-400 font-medium">Posted recently</span>
+                                    <Link to={`/description/${job._id}`}>
+                                        <Button variant="ghost" className="h-8 px-4 rounded-full text-sm font-bold text-[#16A34A] hover:bg-green-50 hover:text-green-700">
+                                            Details
                                         </Button>
                                     </Link>
                                 </div>
@@ -140,6 +250,23 @@ const Browse = () => {
                     </div>
                 )}
             </div>
+            <style>{`
+                @keyframes fadeIn {
+                    from { opacity: 0; transform: translateY(10px); }
+                    to { opacity: 1; transform: translateY(0); }
+                }
+                 @keyframes slideUp {
+                    from { opacity: 0; transform: translateY(30px); }
+                    to { opacity: 1; transform: translateY(0); }
+                }
+                .animate-fadeIn {
+                    animation: fadeIn 0.6s ease-out forwards;
+                }
+                 .animate-slideUp {
+                    animation: slideUp 0.6s ease-out forwards;
+                }
+                .animation-delay-200 { animation-delay: 0.2s; opacity: 0; }
+            `}</style>
         </div>
     );
 };

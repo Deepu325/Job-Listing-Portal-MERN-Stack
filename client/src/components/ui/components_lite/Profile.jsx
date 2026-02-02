@@ -4,7 +4,6 @@ import { Button } from "../button";
 import { Contact, Mail, Pen, FileText, LayoutDashboard, Briefcase, Users } from "lucide-react";
 import { Badge } from "../badge";
 import AppliedJob from "./AppliedJob";
-import EmployerDashboard from "./EmployerDashboard";
 import api from "../../../utils/api";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthContext } from "../../../context/AuthContext";
@@ -89,7 +88,11 @@ const Profile = () => {
             <div className="relative flex flex-col sm:flex-row items-start sm:items-end -mt-12 mb-6 gap-6">
               <Avatar className="h-32 w-32 border-4 border-white shadow-lg ring-1 ring-gray-100 bg-white">
                 <AvatarImage
-                  src={profile.logo || profile.profilePicture ? `http://localhost:4000/${profile.logo || profile.profilePicture}` : "https://github.com/shadcn.png"}
+                  src={(profile.logo || profile.profilePicture)
+                    ? ((profile.logo || profile.profilePicture).startsWith('http')
+                      ? (profile.logo || profile.profilePicture)
+                      : `http://localhost:4000/${profile.logo || profile.profilePicture}`)
+                    : "https://github.com/shadcn.png"}
                   alt={profile.companyName || profile.fullName}
                   className="object-cover"
                 />
@@ -126,6 +129,25 @@ const Profile = () => {
                   <p className="text-sm font-semibold text-gray-900">{profile.location || "Not provided"}</p>
                 </div>
               </div>
+
+              {!isEmployer && profile.resume && (
+                <div className="flex items-center gap-3 p-3 rounded-xl bg-gray-50 border border-gray-100 sm:col-span-2">
+                  <div className="p-2 bg-white rounded-lg shadow-sm text-green-600">
+                    <FileText className="h-5 w-5" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-xs text-gray-400 font-medium uppercase tracking-wider">Resume</p>
+                    <a
+                      href={`http://localhost:4000/${profile.resume}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm font-semibold text-green-600 hover:underline flex items-center gap-1"
+                    >
+                      {profile.resumeOriginalName || "View Resume"}
+                    </a>
+                  </div>
+                </div>
+              )}
             </div>
 
             {!isEmployer && profile.skills && (
@@ -142,15 +164,8 @@ const Profile = () => {
         </div>
 
         {/* Dashboard Sections */}
-        {isEmployer ? (
-          <div className="space-y-6">
-            <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-              <LayoutDashboard className="h-6 w-6 text-green-700" />
-              Employer Dashboard
-            </h2>
-            <EmployerDashboard />
-          </div>
-        ) : (
+        {/* Dashboard Sections */}
+        {!isEmployer && (
           <div className="space-y-6">
             <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
               <Briefcase className="h-6 w-6 text-green-700" />
